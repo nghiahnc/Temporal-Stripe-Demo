@@ -1,0 +1,33 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Payment</title>
+</head>
+<body>
+
+    <h2>Processing payment...</h2>
+
+    <script src="user.js"></script>
+    <script>
+        const API = "http://localhost:3000";
+        const user = getCurrentUser();
+        const bookingId = new URLSearchParams(location.search).get("bookingId");
+        console.log('pay:', bookingId);
+        fetch(API + "/booking/pay", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                bookingId,
+               
+            })
+        });
+
+        // demo đợi workflow
+        setTimeout(() => {
+            location.href = `ticket?bookingId=${bookingId}`;
+        }, 3000);
+    </script>
+
+</body>
+</html>

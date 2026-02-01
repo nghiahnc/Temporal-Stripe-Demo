@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Your Ticket</title>
+</head>
+<body>
+
+    <p id="status">Loading tickets...</p>
+    <div id="tickets"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+    <script src="user.js"></script>
+
+    <script>
+        const API = "http://localhost:3000";
+        const bookingId = new URLSearchParams(window.location.search).get("bookingId");
+
+        const container = document.getElementById("tickets");
+        const statusEl = document.getElementById("status");
+
+        if (!bookingId) {
+            alert("Missing bookingId");
+            throw new Error("bookingId not found");
+        }
+
+        console.log(" bookingId:", bookingId);
+
+        async function loadTickets() {
+            try {
+                const res = await fetch(`${API}/tickets/${bookingId}`);
+
+                if (!res.ok) {
+                    throw new Error("API error");
+                }
+
+                const tickets = await res.json();
+                console.log("tickets:", tickets);
+
+   
+                if (!Array.isArray(tickets) || tickets.length === 0) {
+                    statusEl.innerText = " Processing payment... please wait";
+                    setTimeout(loadTickets, 1500);
+                    return;
+                }
+
+                
+                statusEl.innerText = " Your tickets";
+
+                container.innerHTML = "";
+
+                tickets.forEach(ticket => {
+                    const div = document.createElement("div");
+                    div.style.border = "1px solid #ccc";
+                    div.style.padding = "10px";
+                    div.style.marginBottom = "10px";
+
+                    const qrDiv = document.createElement("div");
+
+                    div.innerHTML = `
+                            <p><b>Ticket ID:</b> ${ticket.id}</p>
+                            <p><b>Status:</b> ${ticket.status}</p>
+                        `;
+
+                    div.appendChild(qrDiv);
+                    container.appendChild(div);
+
+                    new QRCode(qrDiv, {
+                        text: ticket.qr_code,
+                        width: 128,
+                        height: 128,
+                    });
+                });
+
+            } catch (err) {
+                console.error("Load tickets error:", err);
+                statusEl.innerText = " Error loading tickets";
+            }
+        }
+
+        // START
+        loadTickets();
+    </script>
+
+</body>
+</html>

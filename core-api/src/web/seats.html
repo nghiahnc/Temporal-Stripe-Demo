@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Select Seat</title>
+</head>
+<body>
+
+    <h2>Select </h2>
+    <div id="seats"></div>
+
+    <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+    <script src="user.js"></script>
+
+    <script>
+        const API = "http://localhost:3000";
+        const user = getCurrentUser();
+        const eventId = new URLSearchParams(window.location.search).get('eventId');
+
+        console.log('eventId:', eventId);
+       
+
+        if (!eventId) {
+            alert('Missing eventId');
+            throw new Error('eventId not found');
+        }
+
+
+        fetch(`${API}/ticketstype/${eventId}`)
+            .then(res => res.json())
+            .then(json => {
+                console.log('Ticket types:', json);
+
+                const container = document.getElementById('seats');
+                container.innerHTML = '';
+
+           
+                json.forEach(tt => {
+                    const div = document.createElement('div');
+                    div.style.border = '1px solid #ccc';
+                    div.style.padding = '10px';
+                    div.style.marginBottom = '10px';
+
+                    div.innerHTML = `
+                    <h3>${tt.name}</h3>
+                    <p>Price: ${tt.price}</p>
+                    <p>Available: ${tt.total_quantity - tt.sold_quantity}</p>
+                    <button onclick="selectTicket(${tt.id})">Select</button>
+                  `;
+
+                    container.appendChild(div);
+                });
+            })
+            .catch(err => {
+                console.error('Load ticketstype error:', err);
+            });
+
+
+            function selectTicket(ticketTypeId) {
+        // tao 1 obj chua eventid, userid, ttid gui ve
+        const payload = {
+                eventId: Number(eventId),
+            userId: user.id,
+            ticketTypeId: ticketTypeId,
+            quantity: 1
+        };
+
+                fetch(API + "/booking/holdticket", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                })
+                    .then(res => res.json())
+                    .then(data => {
+                        const bookingId = data.id;  
+
+                        console.log("hold ticket success, bookingId:", bookingId);
+
+                        location.href = `pay?bookingId=${bookingId}`; 
+                    })
+                    .catch(err => {
+                        console.error("hold ticket error:", err);
+                    });
+
+}
+   
+
+    </script>
+
+</body>
+</html>
